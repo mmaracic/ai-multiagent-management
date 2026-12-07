@@ -8,8 +8,10 @@ Example of deskop based solution is:
 * VS Code
 
 Examples of deployable solutions are
-* OpenHands https://github.com/OpenHands/OpenHands
-* UseAgent https://github.com/useagenthq/useagent
+* OpenHands https://github.com/OpenHands/OpenHands → [`openhands/`](openhands/) — working docker-compose deployment
+* UseAgent https://github.com/useagenthq/useagent → [`useagent/`](useagent/) — working docker-compose deployment
+
+Each folder contains a runnable `docker-compose.yml` with the full environment, pinned image versions, an `.env.example`, and its own README.
 
 
 

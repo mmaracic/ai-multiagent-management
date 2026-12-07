@@ -172,3 +172,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local deployment environment files (contain secrets)
+openhands/.env
+useagent/.env
+
+# Cloned UseAgent source checkout (created by useagent/prepare.sh)
+useagent/src/
+
+# OpenHands project workspace data
+openhands/projects/
