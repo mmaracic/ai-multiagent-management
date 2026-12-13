@@ -1,17 +1,11 @@
 # UseAgent — local self-hosted deployment, faithful to upstream compose.local.yaml
-# (https://github.com/useagenthq/useagent).
+# Images built from source at RELEASE_COMMIT; ./prepare.sh clones the repo into
+# ./src/useagent and the build contexts point there (override with USEAGENT_SRC_DIR).
 #
-# Components:
-#   postgres  pgvector/pgvector:pg16-bookworm (digest-pinned, same digest as upstream)
-#   backend   app API on 3201  (built from the useagent repo at RELEASE_COMMIT)
-#   gateway   tool/provider gateway on 3202 (built from the useagent repo)
-#   frontend  Next.js UI on 3400 (built from the useagent repo)
-#
-# The three app images are built from source — upstream's Dockerfiles COPY from
-# the repo root, so the build context must be a checkout of the useagent repo.
-# ./prepare.sh clones it into ./src/useagent at the pinned RELEASE_COMMIT and
-# points the build contexts there (overridden below). The resulting images are
-# tagged useagent-local/*:${RELEASE_COMMIT}, i.e. version-pinned by commit.
+#   postgres  pgvector/pgvector:pg16-bookworm (digest-pinned)
+#   backend   app API on 3201
+#   gateway   tool/provider gateway on 3202 — required by the backend for agent runs
+#   frontend  Next.js UI on 3400
 
 name: useagent-local
 
@@ -63,22 +57,18 @@ services:
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       OIDC_BUTTON_LABEL: ${OIDC_BUTTON_LABEL:-}
-      UPLOAD_SCAN_COMMAND: ${UPLOAD_SCAN_COMMAND:-}
-      UPLOAD_SCAN_REQUIRED: ${UPLOAD_SCAN_REQUIRED:-}
-      UPLOAD_SCAN_TIMEOUT_MS: ${UPLOAD_SCAN_TIMEOUT_MS:-}
       SIGNUP_OPEN: ${SIGNUP_OPEN:-}
       SIGNUP_ALLOWED_DOMAINS: ${SIGNUP_ALLOWED_DOMAINS:-}
       SIGNUP_INVITE_CODE: ${SIGNUP_INVITE_CODE:-}
       CONNECTOR_EMAIL_HOST: ${CONNECTOR_EMAIL_HOST:-}
       CONNECTOR_EMAIL_PORT: ${CONNECTOR_EMAIL_PORT:-465}
-      CONNECTOR_EMAIL_SECURE: ${CONNECTOR_EMAIL_SECURE:-}
       CONNECTOR_EMAIL_USER: ${CONNECTOR_EMAIL_USER:-}
       CONNECTOR_EMAIL_PASS: ${CONNECTOR_EMAIL_PASS:-}
       CONNECTOR_EMAIL_FROM: ${CONNECTOR_EMAIL_FROM:-}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY in .env}
       USEAGENT_OPERATOR_SECRET: ${USEAGENT_OPERATOR_SECRET:?set USEAGENT_OPERATOR_SECRET in .env}
-      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:?set a sandbox-reachable HTTPS gateway origin}
-      PROVIDER_GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+      PROVIDER_GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
       PROVIDER_GATEWAY_SECRET: ${PROVIDER_GATEWAY_SECRET:?set PROVIDER_GATEWAY_SECRET in .env}
       TOOL_GATEWAY_SECRET: ${TOOL_GATEWAY_SECRET:?set TOOL_GATEWAY_SECRET in .env}
       CODEX_APP_SERVER_HOME_ROOT: /var/lib/useagent/codex-app-server
@@ -127,8 +117,8 @@ services:
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY in .env}
       FRONTEND_ORIGIN: http://localhost:3400
       USEAGENT_API_ORIGIN: http://backend:3201
-      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:?set a sandbox-reachable HTTPS gateway origin}
-      PROVIDER_GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+      PROVIDER_GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
       SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-daytona}
       DAYTONA_API_KEY: ${DAYTONA_API_KEY:-}
       DAYTONA_API_URL: ${DAYTONA_API_URL:-https://app.daytona.io/api}
@@ -140,7 +130,6 @@ services:
     ports:
       - "127.0.0.1:3202:3202"
     volumes:
-      # The gateway publishes artifacts into the same store the backend serves.
       - useagent-artifacts:/app/backend/.artifacts
     restart: unless-stopped
 
@@ -150,6 +139,7 @@ services:
       dockerfile: Dockerfile.frontend
       args:
         RELEASE_COMMIT: ${RELEASE_COMMIT:?set RELEASE_COMMIT in .env}
+        USEAGENT_API_ORIGIN: http://backend:3201
     image: useagent-local/frontend:${RELEASE_COMMIT}
     depends_on:
       backend:
