@@ -6,6 +6,8 @@ Environments can be classified as desktop based or deployable.
 
 Example of deskop based solution is:
 * VS Code
+* T3 Code (https://t3.codes/)
+* Orca (https://orca.dev/)
 
 Examples of deployable solutions are
 * OpenHands https://github.com/OpenHands/OpenHands → [`openhands/`](openhands/) — working docker-compose deployment
