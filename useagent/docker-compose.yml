@@ -24,6 +24,7 @@ services:
     volumes:
       - useagent-postgres:/var/lib/postgresql/data
       - ./postgres-init.sql:/docker-entrypoint-initdb.d/10-gateway-role.sql:ro
+    restart: unless-stopped
 
   backend:
     build:

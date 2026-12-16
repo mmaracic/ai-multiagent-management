@@ -13,20 +13,38 @@ if [ -z "$release_commit" ] || [ "${#release_commit}" -lt 40 ]; then
 fi
 
 src_dir="src/useagent"
+current=""
 if [ -d "$src_dir/.git" ]; then
   current="$(git -C "$src_dir" rev-parse HEAD)"
   if [ "$current" = "$release_commit" ]; then
-    echo "Already at $release_commit — nothing to do."
-    exit 0
+    echo "Already at $release_commit."
+  else
+    git -C "$src_dir" restore Dockerfile.frontend
+    git -C "$src_dir" fetch --depth 1 origin "$release_commit" || \
+      git -C "$src_dir" fetch --unshallow || true
+    git -C "$src_dir" checkout --detach "$release_commit"
   fi
-fi
-
-if [ ! -d "$src_dir/.git" ]; then
+else
   mkdir -p src
   git clone https://github.com/useagenthq/useagent.git "$src_dir"
+  git -C "$src_dir" fetch --depth 1 origin "$release_commit" || \
+    git -C "$src_dir" fetch --unshallow || true
+  git -C "$src_dir" checkout --detach "$release_commit"
 fi
-git -C "$src_dir" fetch --depth 1 origin "$release_commit" || \
-  git -C "$src_dir" fetch --unshallow || true
-git -C "$src_dir" checkout --detach "$release_commit"
+
+# Next rewrites are generated during `next build`, so the runtime environment
+# alone cannot retarget the standalone frontend from localhost to the backend
+# service. Upstream versions that do not expose this build argument need this
+# small, repeatable adjustment before Docker builds.
+frontend_dockerfile="$src_dir/Dockerfile.frontend"
+if ! grep -q '^ARG USEAGENT_API_ORIGIN$' "$frontend_dockerfile"; then
+  sed -i \
+    '/FROM ${NODE_IMAGE} AS build/,/ENV NEXT_PUBLIC_USEAGENT_RELEASE_COMMIT/{
+      /ARG RELEASE_COMMIT/a\
+ARG USEAGENT_API_ORIGIN\
+ENV USEAGENT_API_ORIGIN=${USEAGENT_API_ORIGIN}
+    }' \
+    "$frontend_dockerfile"
+fi
 
 echo "Prepared $src_dir at $release_commit"

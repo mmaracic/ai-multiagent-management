@@ -13,6 +13,11 @@ The three app images are **built from source**: upstream's Dockerfiles `COPY` fr
 
 ## Quickstart
 
+If scripts are not runnanable make sure they have execute permissions:
+```bash
+chmod +x prepare.sh start.sh
+```
+
 ```bash
 cd useagent
 ./start.sh
